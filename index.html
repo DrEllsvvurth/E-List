@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Top 10</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0b1014">
+<meta name="claude:search" content="A personal ranking app for making several top 10 lists of TV shows, dramas and movies, with details lookup, posters and reordering. Chat-list style layout with colour, theme and text size settings.">
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--h:142;--bg:#fff;--card:#f0f2f3;--ink:#111b21;--mut:#667781;--acc:hsl(var(--h) 75% 30%);--soft:hsl(var(--h) 55% 88%);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root.dark,:root.black{--bg:#0b1014;--card:#23282c;--ink:#f1f3f4;--mut:#8d969c;--acc:hsl(var(--h) 70% 48%);--soft:hsl(var(--h) 45% 15%);color-scheme:dark}:root.black{--bg:#000;--card:#17191b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Urbanist,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:12px 14px 170px;zoom:var(--z,1)}
+h1{font-size:28px;margin:6px 0 14px}a{color:var(--acc)}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:10px;padding:9px 12px}button{cursor:pointer}
+.wide{width:100%;margin-bottom:10px}#q{border-radius:30px;padding:14px 20px}
+.row{display:flex;gap:14px;align-items:center;width:100%;background:none;text-align:left;padding:11px 0}
+.row>div:last-child{min-width:0;flex:1}.row b{display:block}.m{color:var(--mut);font-size:14px}.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:54px;height:54px;border-radius:50%;flex:none;background:var(--soft) center/cover;color:var(--acc);display:grid;place-items:center;font-weight:800;font-size:20px}
+.big{width:130px;height:130px;margin:10px auto;border:0;padding:0}
+.go{background:var(--acc);color:var(--bg);font-weight:800}
+#fab{position:fixed;right:18px;bottom:100px;bottom:calc(92px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:18px;font-size:30px;padding:0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--bg);border-top:1px solid var(--card);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;font-size:13px}nav i{display:block;font-style:normal;font-size:20px;border-radius:20px;padding:0 22px}nav .on i{background:var(--soft);color:var(--acc)}nav .on{font-weight:800}
+article{display:grid;grid-template-columns:24px 72px 1fr;gap:10px;padding:12px 0;border-bottom:1px solid var(--card)}
+.poster{width:72px;height:106px;padding:0;background:var(--card) center/cover;font-size:12px;color:var(--mut)}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.acts>*{font-size:13px;padding:6px 10px}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--card);border-radius:18px;width:min(94vw,440px)}dialog label{display:block;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--acc)}#hue{-webkit-appearance:none;height:14px;padding:0;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#hue::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:hsl(var(--h) 80% 50%);border:3px solid #fff}
+button{transition:transform .12s,background-color .2s;-webkit-tap-highlight-color:transparent}button:active{transform:scale(.92)}
+.in{animation:in .22s ease-out}dialog[open]{animation:in .18s ease-out}@keyframes in{from{opacity:0;translate:0 10px}}
+.sw{display:flex!important;justify-content:space-between;padding:10px 0}.sw input{appearance:none;width:46px;height:26px;border-radius:20px;padding:0;margin:0;background:var(--card);border:1px solid var(--mut);position:relative;transition:background .2s}.sw input:before{content:"";position:absolute;width:18px;height:18px;top:3px;left:3px;border-radius:50%;background:var(--mut);transition:transform .2s}.sw input:checked{background:var(--acc)}.sw input:checked:before{transform:translateX(20px);background:#fff}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:420px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:5;animation:in .2s}#toast[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#bg{position:fixed;inset:0;z-index:-1;background:center/cover}
+.bgd article,.bgd h1,.bgd main>p,.bgd main>.acts{background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:14px;padding:10px;margin-bottom:8px}
+input[type=color]{width:100%;height:48px;padding:4px}
+</style></head><body>
+<div id="bg"></div><main id="app"></main><input type="file" id="bgfile" accept="image/*" hidden>
+<button id="fab" class="go" aria-label="New ranking">+</button>
+<nav><button id="nHome"><i>☰</i>Rankings</button><button id="nSet"><i>⚙</i>Settings</button></nav>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script>
+const $=id=>document.getElementById(id),K="mytop10v2";
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+let S;try{S=JSON.parse(get(K))}catch(e){}
+if(!S){S={lists:[],hue:142,size:+get("mytop10size")||1,theme:"dark",name:"",photo:""};
+ try{const o=JSON.parse(get("mytop10"));o&&o.forEach((items,i)=>{const t=get("mytop10title"+i);if(items.length||t)S.lists.push({name:t||(i?"English and others":"Asian"),src:i,items,date:Date.now()})})}catch(e){}}
+let view="home",cur=null,onPick,ac,tt;
+function fx(){if(S.sound!==false)try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(700,t);o.frequency.exponentialRampToValueAtTime(350,t+.05);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.06)}catch(e){}
+ if(S.vib!==false&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}}
+document.addEventListener("click",e=>{if(e.target.closest("button,a,.sw input"))fx()},true);
+function toast(text,undo){const t=$("toast");t.textContent="";t.append(el("span",text));if(undo)t.append(btn("Undo",()=>{t.hidden=true;undo()},"go"));t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+function textBox(msg,value,label,fn){const[w,i]=field(msg,value,"textarea");i.rows=8;modal(w,btn(label,()=>fn(i.value),"go")," ",btn("Close",shut));i.select()}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast("Copied")}catch(e){textBox("Select all and copy this",text,"Done",shut)}}
+function restore(v){try{const d=JSON.parse(v);if(!Array.isArray(d.lists)||!d.lists.every(l=>Array.isArray(l.items)))throw 0;const old=S;S=d;save();look();shut();render();toast("Backup restored",()=>{S=old;save();look();render()})}catch(e){toast("That isn’t a valid backup");shut()}}
+const F=[["title","Title"],["year","Year"],["type","Type"],["country","Country"],["episodes","Episodes or runtime"],["score","Site score out of 10"],["mine","My score out of 10"],["genres","Genres"],["cast","Main cast"],["synopsis","Synopsis"]];
+const site=(l,x)=>{if(l.src<2)return l.src?"IMDb":"MyDramaList";if(!x)return "MyDramaList (for an Asian title) or IMDb (for any other title)";const u=String(x.url||"");return u.includes("imdb.com")?"IMDb":u.includes("mydramalist.com")?"MyDramaList":"site score"};
+function save(){if(cur)cur.date=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alertBox("Couldn’t save. This device’s storage may be full.")}}
+function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(t,fn,cls){const b=el("button",t,cls);b.onclick=fn;return b}
+function sure(t,fn,cls){const b=btn(t,()=>{if(b.textContent==t)b.textContent="Tap again to confirm";else fn()},cls);return b}
+function modal(...n){const d=$("dlg");d.textContent="";d.append(...n);if(!d.open)d.showModal()}
+const shut=()=>$("dlg").close();
+function alertBox(t){modal(el("p",t),btn("OK",shut,"go"))}
+function field(label,val,tag="input"){const l=el("label",label),i=el(tag,null,"wide");i.value=val||"";l.append(i);return[l,i]}
+function avatar(img,name,cls=""){const a=el("div",img?"":(name||"?")[0].toUpperCase(),"av "+cls);if(img)a.style.backgroundImage=`url("${img}")`;return a}
+function look(){const r=document.documentElement,m=S.theme=="system"?(r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")):S.theme;r.classList.remove("dark","black","light");r.classList.add(m);r.style.setProperty("--h",S.hue);r.style.setProperty("--z",S.size)}
+function go(v,l=null){view=v;cur=l;render();scrollTo(0,0);const a=$("app");a.classList.remove("in");void a.offsetWidth;a.classList.add("in")}
+function paint(){const b=view=="list"&&cur&&cur.bg,s=$("bg").style;s.backgroundColor=b&&b.c||"";s.backgroundImage=b&&b.img?`url("${b.img}")`:"";document.body.classList.toggle("bgd",!!b)}
+function setBg(l,v){const old=l.bg;l.bg=v;save();shut();paint();toast("Background changed",()=>{l.bg=old;save();paint()})}
+function bgMenu(l){const c=el("input");c.type="color";c.value=l.bg&&l.bg.c||"#1b3a5c";
+ modal(el("p","Background colour"),c,btn("Use this colour",()=>setBg(l,{c:c.value}),"wide"),btn("Choose a photo",()=>$("bgfile").click(),"wide"),btn("Default",()=>setBg(l,null),"wide"),btn("Close",shut))}
+$("bgfile").onchange=ev=>{const f=ev.target.files[0],l=cur;if(!f||!l)return;const im=new Image();
+ im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),o=el("canvas");o.width=im.width*k;o.height=im.height*k;o.getContext("2d").drawImage(im,0,0,o.width,o.height);URL.revokeObjectURL(im.src);setBg(l,{img:o.toDataURL("image/jpeg",.7)})};
+ im.src=URL.createObjectURL(f);ev.target.value=""};
+function render(){paint();const a=$("app");a.textContent="";
+ $("fab").hidden=view=="set";$("nHome").className=view=="set"?"":"on";$("nSet").className=view=="set"?"on":"";
+ ({home,list,set:settings})[view](a)}
+function home(a){const q=el("input",null,"wide"),box=el("div");q.id="q";q.placeholder="Search rankings or titles";q.setAttribute("aria-label",q.placeholder);
+ const show=()=>{box.textContent="";const s=q.value.toLowerCase();
+  S.lists.filter(l=>[l.name,...l.items.map(x=>x.title)].join(" ").toLowerCase().includes(s)).forEach(l=>{
+   const r=btn(null,()=>go("list",l),"row"),t=el("div"),top=l.items[0];
+   t.append(el("b",l.name,"one"),el("div",top?"#1 "+top.title:"No titles yet","m one"),el("div",`${l.items.length} of 10, ${l.src==2?"Both":site(l)}, ${new Date(l.date).toLocaleDateString()}`,"m"));
+   r.append(avatar(top&&top.img,l.name),t);box.append(r)});
+  if(!box.children.length)box.append(el("p",s?"No matches.":"No rankings yet. Tap + to make one.","m"))};
+ q.oninput=show;a.append(el("h1","My Top 10"),q,box);show()}
+function listForm(l){const[a,name]=field("Ranking title",l&&l.name),[b,src]=field("Get info from",null,"select");
+ ["MyDramaList (Asian)","IMDb (English and others)","Both (MDL and IMDb)"].forEach((t,i)=>src.add(new Option(t,i)));src.value=l?l.src:0;
+ modal(a,b,btn("Save",()=>{const n=name.value.trim();if(!n){name.focus();return}
+  if(l){l.name=n;l.src=+src.value}else{l={name:n,src:+src.value,items:[]};S.lists.unshift(l)}cur=l;save();shut();go("list",l)},"go")," ",btn("Cancel",shut))}
+function list(a){const l=cur,L=l.items;
+ const top=el("div",null,"acts");top.append(btn("← Back",()=>go("home")),btn("Background",()=>bgMenu(l)),btn("Edit ranking",()=>listForm(l)),sure("Delete ranking",()=>{const at=S.lists.indexOf(l);S.lists.splice(at,1);cur=null;save();go("home");toast("Ranking deleted",()=>{S.lists.splice(at,0,l);save();render()})}),btn("Copy to share",()=>copy(l.name+"\n"+L.map((x,i)=>`${i+1}. ${x.title}${x.year?" ("+x.year+")":""}`).join("\n"))));
+ a.append(top,el("h1",l.name),el("p",`${L.length} of 10. Tap + to add a title. Changes save automatically.`,"m"));
+ L.forEach((x,i)=>{const c=el("article"),p=btn(x.img?"":"Add poster",()=>pick(288,424,d=>{x.img=d;save();render()}),"poster"),info=el("div"),acts=el("div",null,"acts");
+  if(x.img){p.style.backgroundImage=`url("${x.img}")`;p.setAttribute("aria-label","Change poster")}
+  info.append(el("b",x.title),el("div",[x.type,x.year,x.country,x.episodes].filter(Boolean).join(", "),"m"),el("div",`★ ${x.score||"–"} ${site(l,x)}, mine ${x.mine||"–"}`));
+  if(!x.hide)[x.genres,x.cast,x.synopsis].forEach(v=>v&&info.append(el("div",v,"m")));
+  const link=(t,h)=>{const k=el("a",t);k.href=h;k.target="_blank";k.rel="noopener";k.style.marginRight="12px";return k};
+  const e=encodeURIComponent,g="https://www.google.com/search?q="+e([x.title,x.year].filter(Boolean).join(" "));
+  info.append(link("Google",g),link("Google images",g+"+poster&udm=2"));
+  [["MyDramaList","https://mydramalist.com/","search?q="],["IMDb","https://www.imdb.com/","find/?q="]].forEach(([n,base,find],j)=>{if(l.src==2||l.src==j)info.append(link(n,String(x.url||"").startsWith(base)?x.url:base+find+e(x.title)))});
+  const move=d=>{if(!L[i+d])return;[L[i],L[i+d]]=[L[i+d],L[i]];save();render()};
+  acts.append(btn("▲ Up",()=>move(-1)),btn("▼ Down",()=>move(1)),btn("Edit",()=>editItem(x)),btn("Get info",()=>lookup(x,l)),btn(x.hide?"Show description":"Hide description",()=>{x.hide=!x.hide;save();render()}),btn("Remove",()=>{L.splice(i,1);save();render();toast("Removed "+x.title,()=>{if(L.length<10){L.splice(i,0,x);save();render()}else toast("Ranking is full")})}));
+  c.append(el("b",i+1),p,info,acts);a.append(c)})}
+function editItem(x){const n=F.map(([k,t])=>[k,...field(t,x[k],k=="synopsis"?"textarea":"input")]);
+ modal(...n.map(v=>v[1]),btn("Save details",()=>{n.forEach(([k,,i])=>x[k]=i.value.trim()||(k=="title"?x.title:""));save();shut();render()},"go")," ",btn("Cancel",shut))}
+const busy=new Set();
+const WHY={rate_limited:"Too many requests, or your Claude usage limit is reached. Wait a while, then try again.",not_granted:"Permission to use Claude wasn’t allowed. Reload the app and tap Allow.",web_search_unavailable:"Web search isn’t available here.",invalid_json:"The search came back in an unreadable form.",session_expired:"Please sign in to Claude again.",upstream_error:"Connection problem. Check your internet and try again."};
+async function lookup(x,l,web=true){if(busy.has(x))return;busy.add(x);
+ try{const sample=window.claude?await claude.use("sample"):null;
+  if(!sample){alertBox("Auto info only works when this is opened inside Claude, signed in. Use Edit to fill it in.");return}
+  toast("Looking up "+x.title+"…");
+  const r=await sample.json(`${web?`Search the web for the ${site(l)} listing of`:"From what you know, give details of"} the title "${x.title}". Your final message must be only one JSON object, with no other text, with string keys title, year, type, country, episodes, score, genres, cast, synopsis, url. score is the ${site(l)} rating out of 10, url is its page there, synopsis is one sentence in your own words. Use "" for anything you are unsure of.`,web?{webSearch:true,cache:false}:{cache:false});
+  [...F.map(f=>f[0]),"url"].forEach(k=>{if(k!="mine"&&r[k])x[k]=String(r[k])});save();if(view=="list")render();toast("Filled in "+x.title+(web?"":" from memory. Check it."))
+ }catch(e){const c=e&&e.code||"unknown";modal(el("p","Couldn’t get info for "+x.title+". "+(WHY[c]||"Something went wrong.")),el("p","Error: "+c,"m"),btn("Try again",()=>{shut();lookup(x,l)},"go")," ",btn("Try without web search",()=>{shut();lookup(x,l,false)})," ",btn("Close",shut))}
+ finally{busy.delete(x)}}
+function addItem(){const l=cur;if(l.items.length>=10){alertBox("This ranking already has 10. Remove one first.");return}
+ const[a,i]=field("Title of a show or movie");modal(a,btn("Add",()=>{const t=i.value.trim();if(!t)return;const x={title:t};l.items.push(x);save();shut();render();lookup(x,l)},"go")," ",btn("Cancel",shut))}
+function settings(a){const me=btn(null,()=>pick(288,288,d=>{S.photo=d;save();render()}),"av big");me.style.display="grid";me.setAttribute("aria-label","Change profile photo");
+ if(S.photo)me.style.backgroundImage=`url("${S.photo}")`;else me.textContent="Add photo";
+ const[n,name]=field("Your name",S.name);name.oninput=()=>{S.name=name.value;save()};
+ const[t,th]=field("Theme",null,"select");[["dark","Dark"],["black","Black"],["light","White"],["system","Same as device"]].forEach(([v,x])=>th.add(new Option(x,v)));th.value=S.theme;th.onchange=()=>{S.theme=th.value;save();look()};
+ const range=(label,key,min,max,step,id)=>{const[w,i]=field(label);i.type="range";i.min=min;i.max=max;i.step=step;i.value=S[key];if(id)i.id=id;i.oninput=()=>{S[key]=+i.value;save();look()};return w};
+ a.append(el("h1","Settings"),me,n,t,range("Colour","hue",0,360,1,"hue"),range("Text size","size",.85,1.35,.05));
+ [["sound","Tap sound"],["vib","Vibration"]].forEach(([k,x])=>{const w=el("label",x,"sw"),i=el("input");i.type="checkbox";i.checked=S[k]!==false;i.onchange=()=>{S[k]=i.checked;save();fx()};w.append(i);a.append(w)});
+ a.append(btn("Copy backup",()=>copy(JSON.stringify(S)),"wide"),btn("Restore backup",()=>textBox("Paste your backup here. It replaces current rankings.","","Restore",restore),"wide"))}
+function pick(w,h,done){onPick=[w,h,done];$("file").click()}
+$("file").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const[w,h,done]=onPick,im=new Image();
+ im.onload=()=>{const c=el("canvas"),g=c.getContext("2d"),z=el("input");c.width=w;c.height=h;c.style.cssText="display:block;margin:auto;width:216px;max-width:100%;touch-action:none;cursor:move";
+  const fill=Math.max(w/im.width,h/im.height);z.type="range";z.min=Math.min(w/im.width,h/im.height);z.max=fill*4;z.step="any";z.value=fill;z.setAttribute("aria-label","Zoom");
+  let px=0,py=0,last;const draw=()=>{const s=+z.value;g.fillStyle="#000";g.fillRect(0,0,w,h);g.drawImage(im,(w-im.width*s)/2+px,(h-im.height*s)/2+py,im.width*s,im.height*s)};
+  z.oninput=draw;c.onpointerdown=v=>{last=v;c.setPointerCapture(v.pointerId)};c.onpointerup=c.onpointercancel=()=>last=null;
+  c.onpointermove=v=>{if(!last)return;const k=w/c.clientWidth;px+=(v.clientX-last.clientX)*k;py+=(v.clientY-last.clientY)*k;last=v;draw()};
+  draw();modal(el("p","Drag to position. Slide to zoom.","m"),c,z,btn("Use picture",()=>{const o=el("canvas");o.width=w/2;o.height=h/2;o.getContext("2d").drawImage(c,0,0,w/2,h/2);shut();done(o.toDataURL("image/jpeg",.85))},"go")," ",btn("Cancel",shut));URL.revokeObjectURL(im.src)};
+ im.src=URL.createObjectURL(f);ev.target.value=""};
+$("fab").onclick=()=>view=="list"?addItem():listForm();
+$("nHome").onclick=()=>go("home");$("nSet").onclick=()=>go("set");
+look();render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body></html>
