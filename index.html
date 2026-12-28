@@ -95,7 +95,7 @@ function list(a){const l=cur,L=l.items;
  a.append(top,el("h1",l.name),el("p",`${L.length} of 10. Tap + to add a title. Changes save automatically.`,"m"));
  L.forEach((x,i)=>{const c=el("article"),p=btn(x.img?"":"Add poster",()=>pick(288,424,d=>{x.img=d;save();render()}),"poster"),info=el("div"),acts=el("div",null,"acts");
   if(x.img){p.style.backgroundImage=`url("${x.img}")`;p.setAttribute("aria-label","Change poster")}
-  info.append(el("b",x.title),el("div",[x.type,x.year,x.country,x.episodes].filter(Boolean).join(", "),"m"),el("div",`★ ${x.score||"–"} ${site(l,x)}, mine ${x.mine||"–"}`));
+  info.append(el("b",x.title),el("div",[x.type,x.year,x.country,x.episodes].filter(Boolean).join(", "),"m"),el("div",`★ ${x.score||"–"} ${x.from||site(l,x)}, mine ${x.mine||"–"}`));
   if(!x.hide)[x.genres,x.cast,x.synopsis].forEach(v=>v&&info.append(el("div",v,"m")));
   const link=(t,h)=>{const k=el("a",t);k.href=h;k.target="_blank";k.rel="noopener";k.style.marginRight="12px";return k};
   const e=encodeURIComponent,g="https://www.google.com/search?q="+e([x.title,x.year].filter(Boolean).join(" "));
@@ -107,10 +107,21 @@ function list(a){const l=cur,L=l.items;
 function editItem(x){const n=F.map(([k,t])=>[k,...field(t,x[k],k=="synopsis"?"textarea":"input")]);
  modal(...n.map(v=>v[1]),btn("Save details",()=>{n.forEach(([k,,i])=>x[k]=i.value.trim()||(k=="title"?x.title:""));save();shut();render()},"go")," ",btn("Cancel",shut))}
 const busy=new Set();
+const json=async u=>{const r=await fetch(u);if(r.status==404)return null;if(!r.ok)throw new Error(r.status);return r.json()};
+async function fromOmdb(t){if(!S.omdb)return null;const d=await json(`https://www.omdbapi.com/?apikey=${encodeURIComponent(S.omdb)}&t=${encodeURIComponent(t)}`);if(!d||d.Response!="True")return null;
+ const v=a=>a&&a!="N/A"?a:"";return{from:"IMDb",title:d.Title,year:v(d.Year),type:v(d.Type),country:v(d.Country),episodes:v(d.Runtime),score:v(d.imdbRating),genres:v(d.Genre),cast:v(d.Actors),synopsis:v(d.Plot),img:v(d.Poster),url:"https://www.imdb.com/title/"+d.imdbID+"/"}}
+async function fromTvmaze(t){const d=await json("https://api.tvmaze.com/singlesearch/shows?embed=cast&q="+encodeURIComponent(t));if(!d)return null;const n=d.network||d.webChannel;
+ return{from:"TVmaze",title:d.name,year:(d.premiered||"").slice(0,4),type:"TV, "+(d.type||""),country:n&&n.country&&n.country.name,episodes:d.averageRuntime&&d.averageRuntime+" min",score:d.rating.average&&String(d.rating.average),genres:d.genres.join(", "),cast:d._embedded.cast.slice(0,4).map(c=>c.person.name).join(", "),synopsis:new DOMParser().parseFromString(d.summary||"","text/html").body.textContent,img:d.image&&d.image.medium}}
+async function fromWiki(t){const d=await json("https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts|pageimages&exintro&explaintext&exsentences=2&piprop=thumbnail&pithumbsize=300&pilicense=any&gsrsearch="+encodeURIComponent(t+" film OR series"));
+ const p=d&&d.query&&Object.values(d.query.pages)[0];return p?{from:"Wikipedia",title:p.title,synopsis:p.extract,img:p.thumbnail&&p.thumbnail.source}:null}
+async function webInfo(x){toast("Looking up "+x.title+"…");let r=null,failed=false;
+ for(const f of[fromOmdb,fromTvmaze,fromWiki]){try{r=await f(x.title)}catch(e){failed=true}if(r)break}
+ if(!r){alertBox(failed?"Couldn’t reach the databases. Check your internet or OMDb key, then tap Get info.":"No match found. Check the spelling or use Edit.");return}
+ const{img,...info}=r;Object.entries(info).forEach(([k,v])=>{if(v)x[k]=v});if(img&&!x.img)x.img=img;save();if(view=="list")render();toast("Found "+r.title+" on "+r.from+". Check it’s the right one.")}
 const WHY={rate_limited:"Too many requests, or your Claude usage limit is reached. Wait a while, then try again.",not_granted:"Permission to use Claude wasn’t allowed. Reload the app and tap Allow.",web_search_unavailable:"Web search isn’t available here.",invalid_json:"The search came back in an unreadable form.",session_expired:"Please sign in to Claude again.",upstream_error:"Connection problem. Check your internet and try again."};
 async function lookup(x,l,web=true){if(busy.has(x))return;busy.add(x);
  try{const sample=window.claude?await claude.use("sample"):null;
-  if(!sample){alertBox("Auto info only works when this is opened inside Claude, signed in. Use Edit to fill it in.");return}
+  if(!sample){await webInfo(x);return}
   toast("Looking up "+x.title+"…");
   const r=await sample.json(`${web?`Search the web for the ${site(l)} listing of`:"From what you know, give details of"} the title "${x.title}". Your final message must be only one JSON object, with no other text, with string keys title, year, type, country, episodes, score, genres, cast, synopsis, url. score is the ${site(l)} rating out of 10, url is its page there, synopsis is one sentence in your own words. Use "" for anything you are unsure of.`,web?{webSearch:true,cache:false}:{cache:false});
   [...F.map(f=>f[0]),"url"].forEach(k=>{if(k!="mine"&&r[k])x[k]=String(r[k])});save();if(view=="list")render();toast("Filled in "+x.title+(web?"":" from memory. Check it."))
@@ -125,6 +136,9 @@ function settings(a){const me=btn(null,()=>pick(288,288,d=>{S.photo=d;save();ren
  const range=(label,key,min,max,step,id)=>{const[w,i]=field(label);i.type="range";i.min=min;i.max=max;i.step=step;i.value=S[key];if(id)i.id=id;i.oninput=()=>{S[key]=+i.value;save();look()};return w};
  a.append(el("h1","Settings"),me,n,t,range("Colour","hue",0,360,1,"hue"),range("Text size","size",.85,1.35,.05));
  [["sound","Tap sound"],["vib","Vibration"]].forEach(([k,x])=>{const w=el("label",x,"sw"),i=el("input");i.type="checkbox";i.checked=S[k]!==false;i.onchange=()=>{S[k]=i.checked;save();fx()};w.append(i);a.append(w)});
+ const[kw,key]=field("OMDb key (optional, for IMDb info)",S.omdb);key.oninput=()=>{S.omdb=key.value.trim();save()};
+ const h=el("a","Get a free OMDb key");h.href="https://www.omdbapi.com/apikey.aspx";h.target="_blank";h.rel="noopener";
+ const c=el("p","Info can come from OMDb, TVmaze (tvmaze.com) and Wikipedia.","m");a.append(kw,h,c);
  a.append(btn("Copy backup",()=>copy(JSON.stringify(S)),"wide"),btn("Restore backup",()=>textBox("Paste your backup here. It replaces current rankings.","","Restore",restore),"wide"))}
 function pick(w,h,done){onPick=[w,h,done];$("file").click()}
 $("file").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const[w,h,done]=onPick,im=new Image();
