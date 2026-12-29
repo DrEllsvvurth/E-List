@@ -35,11 +35,14 @@ button{transition:transform .12s,background-color .2s;-webkit-tap-highlight-colo
 #bg{position:fixed;inset:0;z-index:-1;background:center/cover}
 .bgd article,.bgd h1,.bgd main>p,.bgd main>.acts{background:color-mix(in srgb,var(--bg) 82%,transparent);border-radius:14px;padding:10px;margin-bottom:8px}
 input[type=color]{width:100%;height:48px;padding:4px}
-#shot{position:fixed;inset:0;z-index:20;background:var(--bg) center/cover;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px))}
-#shot h2{margin:0 0 6px;text-align:center;font-size:20px}#shot div.g{flex:1;min-height:0;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#shot figure{margin:0;width:calc((100% - 16px)/3);height:calc((100% - 24px)/4);display:flex;flex-direction:column;text-align:center}
-#shot i{flex:1;min-height:0;background:center/contain no-repeat;display:grid;place-items:center;font-style:normal;color:var(--mut)}
-#shot figcaption{font-size:12px;font-weight:800;line-height:1.2;height:2.4em;overflow:hidden}
+#shot .tools[hidden]{display:none}#shot{position:fixed;inset:0;z-index:20;background:var(--bg) center/cover;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px))}
+#shot h2{margin:0 0 6px;text-align:center;font-size:20px}#shot div.g{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+#shot .r{display:flex;justify-content:center;gap:6px;min-height:0;flex-basis:0}
+#shot figure{margin:0;flex:1;min-width:0;max-width:100%;display:flex;flex-direction:column;text-align:center}
+#shot i{flex:1;min-width:0;min-height:0;background:center/contain no-repeat;display:grid;place-items:center;font-style:normal;color:var(--mut)}
+#shot figcaption{font-size:12px;font-weight:800;line-height:1.2;max-height:2.4em;overflow:hidden}
+#shot .side figure{flex-direction:row;gap:12px;align-items:stretch;text-align:left}#shot .side i{flex:0 0 56px}#shot .side figcaption{align-self:center;font-size:15px}
+#shot .tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:8px;font-size:13px}#shot .tools>*{font-size:13px}
 .bgd #shot h2,#shot figcaption{text-shadow:0 0 4px var(--bg),0 0 4px var(--bg)}
 </style></head><body>
 <div id="bg"></div><main id="app"></main><input type="file" id="bgfile" accept="image/*" hidden>
@@ -81,9 +84,18 @@ function bgMenu(l){const c=el("input");c.type="color";c.value=l.bg&&l.bg.c||"#1b
 $("bgfile").onchange=ev=>{const f=ev.target.files[0],l=cur;if(!f||!l)return;const im=new Image();
  im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),o=el("canvas");o.width=im.width*k;o.height=im.height*k;o.getContext("2d").drawImage(im,0,0,o.width,o.height);URL.revokeObjectURL(im.src);setBg(l,{img:o.toDataURL("image/jpeg",.7)})};
  im.src=URL.createObjectURL(f);ev.target.value=""};
-function seeList(l){const v=el("div"),g=el("div",null,"g");v.id="shot";v.style.backgroundColor=l.bg&&l.bg.c||"";if(l.bg&&l.bg.img)v.style.backgroundImage=`url("${l.bg.img}")`;
- l.items.slice(0,10).forEach((x,i)=>{const f=el("figure"),p=el("i",x.img?"":"No poster");if(x.img)p.style.backgroundImage=`url("${x.img}")`;f.append(p,el("figcaption",`${i+1}. ${x.title}`));g.append(f)});
- v.append(el("h2",l.name),g);v.onclick=()=>v.remove();document.body.append(v)}
+const LAYOUTS={grid:["Grid",[3,3,3,1]],hero:["#1 on top",[1,3,3,3]],top3:["Top 3 on top",[3,4,3]],podium:["#1, then 2 and 3",[1,2,4,3]],pyramid:["Pyramid",[1,2,3,4]],two:["Two columns",[2,2,2,2,2]],five:["Five and five",[5,5]],side:["Vertical list",[1,1,1,1,1,1,1,1,1,1]]};
+function seeList(l){const o=l.shot=Object.assign({layout:"grid",titles:true,nums:true,head:true},l.shot),v=el("div"),h=el("h2",l.name),g=el("div"),tools=el("div",null,"tools");v.id="shot";
+ v.style.backgroundColor=l.bg&&l.bg.c||"";if(l.bg&&l.bg.img)v.style.backgroundImage=`url("${l.bg.img}")`;
+ const draw=()=>{g.textContent="";g.className="g "+o.layout;h.hidden=!o.head;let n=0;const items=l.items.slice(0,10);
+  LAYOUTS[o.layout][1].forEach((count,ri)=>{if(n>=items.length)return;const row=el("div",null,"r");
+   row.style.flexGrow=o.layout=="side"||o.layout=="two"||o.layout=="five"?1:count==1&&!ri?1.8:ri==0?1.4:1;
+   items.slice(n,n+count).forEach(x=>{n++;const f=el("figure"),p=el("i",x.img?"":"No poster");if(x.img)p.style.backgroundImage=`url("${x.img}")`;f.append(p);
+    const t=[o.nums?n+".":"",o.titles?x.title:""].join(" ").trim();if(t)f.append(el("figcaption",t));row.append(f)});g.append(row)})};
+ const sel=el("select");sel.setAttribute("aria-label","Layout");Object.entries(LAYOUTS).forEach(([k,[t]])=>sel.add(new Option(t,k)));sel.value=o.layout;sel.onchange=()=>{o.layout=sel.value;save();draw()};
+ tools.append(sel);[["titles","Titles"],["nums","Numbers"],["head","Heading"]].forEach(([k,t])=>{const w=el("label",t+" "),c=el("input");c.type="checkbox";c.checked=o[k];c.onchange=()=>{o[k]=c.checked;save();draw()};w.append(c);tools.append(w)});
+ tools.append(btn("Hide options",()=>{tools.hidden=true;toast("Tap the posters to bring options back")}),btn("Close",()=>v.remove()));
+ g.onclick=()=>{tools.hidden=false};v.append(h,g,tools);draw();document.body.append(v)}
 function render(){paint();const a=$("app");a.textContent="";
  $("fab").hidden=view=="set";$("nHome").className=view=="set"?"":"on";$("nSet").className=view=="set"?"on":"";
  ({home,list,set:settings})[view](a)}
@@ -101,7 +113,7 @@ function listForm(l){const[a,name]=field("Ranking title",l&&l.name),[b,src]=fiel
   if(l){l.name=n;l.src=+src.value}else{l={name:n,src:+src.value,items:[]};S.lists.unshift(l)}cur=l;save();shut();go("list",l)},"go")," ",btn("Cancel",shut))}
 function list(a){const l=cur,L=l.items;
  const top=el("div",null,"acts");top.append(btn("← Back",()=>go("home")),btn("Background",()=>bgMenu(l)),btn("Edit ranking",()=>listForm(l)),sure("Delete ranking",()=>{const at=S.lists.indexOf(l);S.lists.splice(at,1);cur=null;save();go("home");toast("Ranking deleted",()=>{S.lists.splice(at,0,l);save();render()})}),btn("Copy to share",()=>copy(l.name+"\n"+L.map((x,i)=>`${i+1}. ${x.title}${x.year?" ("+x.year+")":""}`).join("\n"))));
- top.append(btn(l.final?"Unfinalize":"Finalize list",()=>{l.final=!l.final;save();render();if(l.final)toast("Finalized. Tap See list. Tap the screen to close it.")}));
+ top.append(btn(l.final?"Unfinalize":"Finalize list",()=>{l.final=!l.final;save();render();if(l.final)toast("Finalized. Tap See list to arrange your screenshot.")}));
  if(l.final)top.append(btn("See list",()=>{$("toast").hidden=true;seeList(l)},"go"));
  a.append(top,el("h1",l.name),el("p",`${L.length} of 10. Tap + to add a title. Changes save automatically.`,"m"));
  L.forEach((x,i)=>{const c=el("article"),p=btn(x.img?"":"Add poster",()=>pick(288,424,d=>{x.img=d;save();render()}),"poster"),info=el("div"),acts=el("div",null,"acts");
@@ -146,7 +158,7 @@ function settings(a){const me=btn(null,()=>pick(288,288,d=>{S.photo=d;save();ren
  const[n,name]=field("Your name",S.name);name.oninput=()=>{S.name=name.value;save()};
  const[t,th]=field("Theme",null,"select");[["dark","Dark"],["black","Black"],["light","White"],["system","Same as device"]].forEach(([v,x])=>th.add(new Option(x,v)));th.value=S.theme;th.onchange=()=>{S.theme=th.value;save();look()};
  const range=(label,key,min,max,step,id)=>{const[w,i]=field(label);i.type="range";i.min=min;i.max=max;i.step=step;i.value=S[key];if(id)i.id=id;i.oninput=()=>{S[key]=+i.value;save();look()};return w};
- a.append(el("h1","Settings"),el("p","Version 3","m"),me,n,t,range("Colour","hue",0,360,1,"hue"),range("Text size","size",.85,1.35,.05));
+ a.append(el("h1","Settings"),el("p","Version 4","m"),me,n,t,range("Colour","hue",0,360,1,"hue"),range("Text size","size",.85,1.35,.05));
  [["sound","Tap sound"],["vib","Vibration"]].forEach(([k,x])=>{const w=el("label",x,"sw"),i=el("input");i.type="checkbox";i.checked=S[k]!==false;i.onchange=()=>{S[k]=i.checked;save();fx()};w.append(i);a.append(w)});
  const[kw,key]=field("OMDb key (optional, for IMDb info)",S.omdb);key.oninput=()=>{S.omdb=key.value.trim();save()};
  const h=el("a","Get a free OMDb key");h.href="https://www.omdbapi.com/apikey.aspx";h.target="_blank";h.rel="noopener";
