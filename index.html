@@ -45,6 +45,19 @@ input[type=color]{width:100%;height:48px;padding:4px}
 #shot .side .r{justify-content:flex-start}#shot .side figure{width:100%;flex-direction:row;gap:12px;text-align:left}#shot .side figcaption{align-self:center;height:auto;max-height:2.4em;font-size:14px;min-width:0}
 #shot .tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-top:8px;font-size:13px}#shot .tools>*{font-size:13px}
 .bgd #shot h2,#shot figcaption{text-shadow:0 0 4px var(--bg),0 0 4px var(--bg)}
+.av{border:2.5px solid transparent;background-origin:border-box}
+.row .av{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px #d62976;margin-left:5px}
+h1.brand{font-style:italic;background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af,#515bd4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#fab,.go{background:linear-gradient(45deg,#f58529,#dd2a7b,#8134af);color:#fff}
+article{border:1px solid var(--card);border-radius:14px;padding:12px;margin-bottom:12px}
+.burger{font-size:22px;background:none;padding:2px 8px;margin-bottom:6px}
+#side{position:fixed;inset:0;z-index:15;background:#0008}#side>div{width:min(78%,300px);height:100%;overflow:auto;background:var(--bg);padding:calc(20px + env(safe-area-inset-top,0px)) 14px 20px;animation:slide .2s}@keyframes slide{from{translate:-100% 0}}#side button{display:block;width:100%;text-align:left;background:none}
+#shot i{position:relative}#shot .who{display:flex;gap:10px;align-items:center;font-weight:800;padding:4px 0 8px}#shot .who .av{width:36px;height:36px;font-size:14px;box-shadow:0 0 0 2px #d62976}#shot .foot{text-align:center;font-size:18px;padding-top:6px;letter-spacing:2px}
+#shot.s-insta{background:#fff!important;color:#000;--card:#eee;--bg:#fff}
+#shot.s-x{background:#000!important;color:#e7e9ea;--card:#16181c;--bg:#000}#shot.s-x h2{text-align:left;font-weight:600}
+#shot.s-netflix{background:#000!important;color:#fff;--card:#222;--bg:#000}#shot.s-netflix h2{color:#e50914;text-transform:uppercase}#shot.s-netflix i:after{content:attr(data-n);position:absolute;left:3px;bottom:-4px;font:900 36px/1 Urbanist,sans-serif;color:#000;-webkit-text-stroke:1.5px #fff}
+#shot.s-wrap{background:linear-gradient(160deg,#4b2bbd,#e0218a,#ff7a00)!important;color:#fff;--card:#0003;--bg:#4b2bbd}#shot.s-wrap h2{font-size:28px}
+#shot.s-film{background:#14181c!important;color:#cde;--card:#2c3440;--bg:#14181c}#shot.s-film h2{color:#00e054}#shot.s-film i{border:1px solid #678}
 </style></head><body>
 <div id="bg"></div><main id="app"></main><input type="file" id="bgfile" accept="image/*" hidden>
 <button id="fab" class="go" aria-label="New ranking">+</button>
@@ -86,33 +99,39 @@ $("bgfile").onchange=ev=>{const f=ev.target.files[0],l=cur;if(!f||!l)return;cons
  im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),o=el("canvas");o.width=im.width*k;o.height=im.height*k;o.getContext("2d").drawImage(im,0,0,o.width,o.height);URL.revokeObjectURL(im.src);setBg(l,{img:o.toDataURL("image/jpeg",.7)})};
  im.src=URL.createObjectURL(f);ev.target.value=""};
 const LAYOUTS={grid:["Grid",[3,3,3,1]],hero:["#1 on top",[1,3,3,3]],top3:["Top 3 on top",[3,4,3]],podium:["#1, then 2 and 3",[1,2,4,3]],pyramid:["Pyramid",[1,2,3,4]],two:["Two columns",[2,2,2,2,2]],five:["Five and five",[5,5]],side:["Vertical list",[1,1,1,1,1,1,1,1,1,1]]};
-const shotOpts=()=>S.shot=Object.assign({layout:"grid",titles:true,nums:true,head:true},S.shot);
+const shotOpts=()=>S.shot=Object.assign({style:"default",layout:"grid",titles:true,nums:true,head:true},S.shot);
 function shotControls(box,changed){const o=shotOpts(),sel=el("select");sel.setAttribute("aria-label","See list layout");Object.entries(LAYOUTS).forEach(([k,[t]])=>sel.add(new Option(t,k)));sel.value=o.layout;sel.onchange=()=>{o.layout=sel.value;save();changed()};box.append(sel);
+ const st=el("select");st.setAttribute("aria-label","See list style");[["default","My style"],["insta","Instagram"],["x","Twitter / X"],["netflix","Netflix Top 10"],["wrap","Spotify Wrapped"],["film","Letterboxd"]].forEach(([k,t])=>st.add(new Option(t,k)));st.value=o.style;st.onchange=()=>{o.style=st.value;save();changed()};box.append(st);
  [["titles","Titles"],["nums","Numbers"],["head","Heading"]].forEach(([k,t])=>{const w=el("label",t+" "),c=el("input");c.type="checkbox";c.checked=o[k];c.onchange=()=>{o[k]=c.checked;save();changed()};w.append(c);box.append(w)})}
 function seeList(l){const o=shotOpts(),v=el("div"),h=el("h2",l.name),g=el("div"),tools=el("div",null,"tools");v.id="shot";
  v.style.backgroundColor=l.bg&&l.bg.c||"";if(l.bg&&l.bg.img)v.style.backgroundImage=`url("${l.bg.img}")`;
- const draw=()=>{g.textContent="";g.className="g "+o.layout;h.hidden=!o.head;
+ const who=el("div",null,"who"),foot=el("div",null,"foot");
+ const draw=()=>{v.className="s-"+o.style;who.textContent="";const user=S.name||"my_top10";who.append(avatar(S.photo,user),el("span",o.style=="x"?user+"  @"+user.toLowerCase().replace(/\W+/g,""):user));
+  who.hidden=!["insta","x"].includes(o.style);foot.hidden=who.hidden;foot.textContent=o.style=="x"?"💬  🔁  ♡  📊":"♡  💬  ➤  🔖";g.textContent="";g.className="g "+o.layout;h.hidden=!o.head;
   const items=l.items.slice(0,10),counts=LAYOUTS[o.layout][1],side=o.layout=="side",rows=[];let n=0;
   counts.forEach(c=>{if(n<items.length){rows.push(items.slice(n,n+c));n+=c}});
   const all=LAYOUTS[o.layout][1].length,max=Math.max(...counts),cap=!side&&(o.titles||o.nums)?32:0;
   const ph=(g.clientHeight-6*(all-1))/all-cap,pw=Math.max(20,Math.floor(Math.min(ph/1.5,side?g.clientWidth:(g.clientWidth-6*(max-1))/max)));
   let i=0;rows.forEach(list=>{const row=el("div",null,"r");list.forEach(x=>{i++;const f=el("figure"),p=el("i",x.img?"":"No poster");if(x.img)p.style.backgroundImage=`url("${x.img}")`;
-    p.style.width=pw+"px";p.style.height=Math.floor(pw*1.5)+"px";if(!side)f.style.width=pw+"px";f.append(p);
+    p.dataset.n=i;p.style.width=pw+"px";p.style.height=Math.floor(pw*1.5)+"px";if(!side)f.style.width=pw+"px";f.append(p);
     const t=[o.nums?i+".":"",o.titles?x.title:""].join(" ").trim();if(t)f.append(el("figcaption",t));row.append(f)});g.append(row)})};
  shotControls(tools,draw);
  tools.append(btn("Hide options",()=>{tools.hidden=true;draw();toast("Tap the posters to bring options back")}),btn("Close",()=>v.remove()));
- g.onclick=()=>{if(tools.hidden){tools.hidden=false;draw()}};v.append(h,g,tools);document.body.append(v);draw()}
+ g.onclick=()=>{if(tools.hidden){tools.hidden=false;draw()}};v.append(who,h,g,foot,tools);document.body.append(v);draw()}
 function render(){paint();const a=$("app");a.textContent="";
  $("fab").hidden=view=="set";$("nHome").className=view=="set"?"":"on";$("nSet").className=view=="set"?"on":"";
- ({home,list,set:settings})[view](a)}
+ ({home,list,set:settings})[view](a);const m=btn("☰",sidebar,"burger");m.setAttribute("aria-label","Menu");a.prepend(m)}
+function sidebar(){const v=el("div"),p=el("div");v.id="side";const item=(t,fn)=>p.append(btn(t,()=>{v.remove();fn()}));
+ p.append(el("h1","My Top 10","brand"));item("🏠 Home",()=>go("home"));item("➕ New ranking",()=>listForm());item("⚙ Settings",()=>go("set"));item("💾 Copy backup",()=>copy(JSON.stringify(S)));
+ p.append(el("p","Your rankings","m"));S.lists.forEach(l=>item((l.pin?"📌 ":"")+l.name,()=>go("list",l)));v.onclick=e=>{if(e.target==v)v.remove()};v.append(p);document.body.append(v)}
 function home(a){const q=el("input",null,"wide"),box=el("div");q.id="q";q.placeholder="Search rankings or titles";q.setAttribute("aria-label",q.placeholder);
  const show=()=>{box.textContent="";const s=q.value.toLowerCase();
-  S.lists.filter(l=>[l.name,...l.items.map(x=>x.title)].join(" ").toLowerCase().includes(s)).forEach(l=>{
+  [...S.lists].sort((a,b)=>!!b.pin-!!a.pin).filter(l=>[l.name,...l.items.map(x=>x.title)].join(" ").toLowerCase().includes(s)).forEach(l=>{
    const r=btn(null,()=>go("list",l),"row"),t=el("div"),top=l.items[0];
    t.append(el("b",l.name,"one"),el("div",top?"#1 "+top.title:"No titles yet","m one"),el("div",`${l.items.length} of 10, ${l.src==2?"Both":site(l)}, ${new Date(l.date).toLocaleDateString()}`,"m"));
    r.append(avatar(top&&top.img,l.name),t);box.append(r)});
   if(!box.children.length)box.append(el("p",s?"No matches.":"No rankings yet. Tap + to make one.","m"))};
- q.oninput=show;a.append(el("h1","My Top 10"),q,box);show()}
+ q.oninput=show;a.append(el("h1","My Top 10","brand"),q,box);show()}
 function listForm(l){const[a,name]=field("Ranking title",l&&l.name),[b,src]=field("Get info from",null,"select");
  ["MyDramaList (Asian)","IMDb (English and others)","Both (MDL and IMDb)"].forEach((t,i)=>src.add(new Option(t,i)));src.value=l?l.src:0;
  modal(a,b,btn("Save",()=>{const n=name.value.trim();if(!n){name.focus();return}
@@ -121,6 +140,7 @@ function list(a){const l=cur,L=l.items;
  const top=el("div",null,"acts");top.append(btn("← Back",()=>go("home")),btn("Background",()=>bgMenu(l)),btn("Edit ranking",()=>listForm(l)),sure("Delete ranking",()=>{const at=S.lists.indexOf(l);S.lists.splice(at,1);cur=null;save();go("home");toast("Ranking deleted",()=>{S.lists.splice(at,0,l);save();render()})}),btn("Copy to share",()=>copy(l.name+"\n"+L.map((x,i)=>`${i+1}. ${x.title}${x.year?" ("+x.year+")":""}`).join("\n"))));
  top.append(btn(l.final?"Unfinalize":"Finalize list",()=>{l.final=!l.final;save();render();if(l.final)toast("Finalized. Tap See list to arrange your screenshot.")}));
  if(l.final)top.append(btn("See list",()=>{$("toast").hidden=true;seeList(l)},"go"));
+ top.append(btn(l.pin?"Unpin":"📌 Pin",()=>{l.pin=!l.pin;save();render()}),btn("Duplicate",()=>{const d=JSON.parse(JSON.stringify(l));d.name+=" (copy)";d.pin=false;S.lists.unshift(d);cur=d;save();go("list",d);toast("Duplicated")}));
  a.append(top,el("h1",l.name),el("p",`${L.length} of 10. Tap + to add a title. Changes save automatically.`,"m"));
  L.forEach((x,i)=>{const c=el("article"),p=btn(x.img?"":"Add poster",()=>pick(288,424,d=>{x.img=d;save();render()}),"poster"),info=el("div"),acts=el("div",null,"acts");
   if(x.img){p.style.backgroundImage=`url("${x.img}")`;p.setAttribute("aria-label","Change poster")}
@@ -133,7 +153,8 @@ function list(a){const l=cur,L=l.items;
   const move=d=>{if(!L[i+d])return;[L[i],L[i+d]]=[L[i+d],L[i]];save();render()};
   acts.append(btn("▲ Up",()=>move(-1)),btn("▼ Down",()=>move(1)),btn("Edit",()=>editItem(x)),btn("Get info",()=>lookup(x,l)),btn(x.hide?"Show description":"Hide description",()=>{x.hide=!x.hide;save();render()}),btn("Remove",()=>{L.splice(i,1);save();render();toast("Removed "+x.title,()=>{if(L.length<10){L.splice(i,0,x);save();render()}else toast("Ranking is full")})}));
   if(x.hide){info.replaceChildren(el("b",x.title));acts.replaceChildren(btn("Show description",()=>{x.hide=false;save();render()}))}
-  c.append(el("b",i+1),p,info,acts);a.append(c)})}
+  const num=btn(i+1,()=>modal(el("p","Move "+x.title+" to"),...L.map((_,j)=>btn(j+1,()=>{L.splice(i,1);L.splice(j,0,x);save();shut();render()})),btn("Cancel",shut)));num.style.padding="0";num.style.background="none";num.style.fontWeight="800";num.style.alignSelf="start";num.setAttribute("aria-label","Change rank "+(i+1));
+  c.append(num,p,info,acts);a.append(c)})}
 function editItem(x){const n=F.map(([k,t])=>[k,...field(t,x[k],k=="synopsis"?"textarea":"input")]);
  modal(...n.map(v=>v[1]),btn("Save details",()=>{n.forEach(([k,,i])=>x[k]=i.value.trim()||(k=="title"?x.title:""));save();shut();render()},"go")," ",btn("Cancel",shut))}
 const busy=new Set();
@@ -164,7 +185,7 @@ function settings(a){const me=btn(null,()=>pick(288,288,d=>{S.photo=d;save();ren
  const[n,name]=field("Your name",S.name);name.oninput=()=>{S.name=name.value;save()};
  const[t,th]=field("Theme",null,"select");[["dark","Dark"],["black","Black"],["light","White"],["system","Same as device"]].forEach(([v,x])=>th.add(new Option(x,v)));th.value=S.theme;th.onchange=()=>{S.theme=th.value;save();look()};
  const range=(label,key,min,max,step,id)=>{const[w,i]=field(label);i.type="range";i.min=min;i.max=max;i.step=step;i.value=S[key];if(id)i.id=id;i.oninput=()=>{S[key]=+i.value;save();look()};return w};
- a.append(el("h1","Settings"),el("p","Version 5","m"),me,n,t,range("Colour","hue",0,360,1,"hue"),range("Text size","size",.85,1.35,.05));
+ a.append(el("h1","Settings"),el("p","Version 6","m"),me,n,t,range("Colour","hue",0,360,1,"hue"),range("Text size","size",.85,1.35,.05));
  [["sound","Tap sound"],["vib","Vibration"]].forEach(([k,x])=>{const w=el("label",x,"sw"),i=el("input");i.type="checkbox";i.checked=S[k]!==false;i.onchange=()=>{S[k]=i.checked;save();fx()};w.append(i);a.append(w)});
  const[kw,key]=field("OMDb key (optional, for IMDb info)",S.omdb);key.oninput=()=>{S.omdb=key.value.trim();save()};
  const h=el("a","Get a free OMDb key");h.href="https://www.omdbapi.com/apikey.aspx";h.target="_blank";h.rel="noopener";
